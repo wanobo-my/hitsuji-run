@@ -4,7 +4,16 @@
 <meta name="claude:search" content="寝室で眠れない人の夢の中を、虹色の羊が奥へ奥へと転がっていく3Dアクションゲームの試作。草原を抜けると世界は毎晩かわり、お菓子の国、チェス盤の国、馬が走り猿がまねをする干支の行列、夜の遊園地がある。割れるビスケットの床、水あめ、はねるゼリーがあり、チェス盤の国では太陽のまばたきで朝と夜が入れ替わる。左右にすべらせて曲がり、上にはじいてふくらんで跳び、下にはじいて急降下。毎晩の最後は、逃げたベッドを追ってピエロの口に飛び込み、時計や目玉の浮かぶ眠りの深淵を落ちていく。失敗した羊はコースに残って跳び箱になる。記録カードとリンクで友達に同じ夜の挑戦状を送れる。朝7時までの30匹で枕を目指す。パステルカラーの空と顔のある太陽。ランゲーム、クソゲー、sheep rolling runner game.">
 <meta property="og:title" content="羊が一匹">
 <meta property="og:description" content="眠れない人の夢の中を、虹色の羊が転がっていく。何匹で寝かしつけられる？">
-<meta property="og:image" content="https://wanobo-my.github.io/hitsuji-run/img/og.jpg">
+<meta property="og:image" content="https://wanobo-my.github.io/hitsuji-run/img/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://wanobo-my.github.io/hitsuji-run/">
+<meta name="theme-color" content="#2b1a52">
+<meta name="apple-mobile-web-app-title" content="羊が一匹">
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Zen+Maru+Gothic:wght@700&display=swap">
@@ -25,7 +34,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 #say small{display:block;font-size:max(15px,.42em)}
 #say.on{opacity:1}
 #panel{position:fixed;inset:auto 0 0;padding:0 16px 56px;display:grid;justify-items:center;text-align:center;pointer-events:none}
-#panel[hidden]{display:none}
+#panel[hidden],#logo[hidden]{display:none}
+#logo{display:block;width:min(88vw,520px,62vh);filter:drop-shadow(0 0 1.5px #3d2b63) drop-shadow(0 4px 12px #3d2b6399)}
+#logo:has(+h1.rv){width:min(58vw,240px,40vh)}
+#logo:not([hidden])+h1:not(.rv){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 #panel h1{margin:0;font-size:clamp(58px,15vw,112px);line-height:1.05;letter-spacing:.04em}
 #panel p{margin:10px 0 16px;max-width:34em;background:#fffffff0;border-radius:24px;padding:10px 24px}
 #panel span{display:inline-block}
@@ -69,7 +81,7 @@ body.dim{--glow:0 0 4px #1a0d3a,0 0 10px #1a0d3a,0 0 22px #1a0d3acc}.dim #hud,.d
 <div id="dark"></div>
 <div id="tip"><i></i><span></span></div>
 <div id="veil"></div>
-<div id="panel"><h1 id="ttl">羊が一匹</h1><p id="txt"><span id="how"><span>左右にすべらせて曲がる。</span><span>上にはじくと跳ぶ、</span><span>下にはじくと急降下。</span></span><br><span>眠れないあの人を、</span><span>枕まで寝かしつけて。</span></p><div><button id="go" disabled>夢を準備中…</button><button id="send" hidden>記録を送る</button></div></div>
+<div id="panel"><img id="logo" alt="" hidden><h1 id="ttl">羊が一匹</h1><p id="txt"><span id="how"><span>左右にすべらせて曲がる。</span><span>上にはじくと跳ぶ、</span><span>下にはじくと急降下。</span></span><br><span>眠れないあの人を、</span><span>枕まで寝かしつけて。</span></p><div><button id="go" disabled>夢を準備中…</button><button id="send" hidden>記録を送る</button></div></div>
 <button id="log" hidden>記録を送る</button>
 <dialog id="card" aria-label="記録を送る"><img id="pic" alt="今夜の記録カード"><label for="who">なまえ<input id="who" maxlength="10" autocomplete="off" placeholder="羊飼い"></label><div><button id="share">友達に送る</button><button id="copy">文とリンクをコピー</button><button id="save">画像を保存</button><button id="shut">もどる</button></div><p id="msg" role="status">リンクを開いた友達は、同じ夜に挑戦できます。</p></dialog>
 <button id="mute" aria-pressed="false">音 あり</button>
@@ -710,9 +722,9 @@ function words(){const d=result(),m=120+d.n*P.minutes,q=stages(),bits=q.map((z,i
   return`羊が一匹　第${night}夜\n`+(d.win?`羊${d.n}匹で寝かしつけた（${floor(m/60)}:${String(m%60).padStart(2,'0')}）`:`羊${d.n}匹で${reach()}`)+`\n${bits}\nおなじ夜に挑戦できます`}
 async function drawCard(){ // いまの画面を写真にして、旅の記録を重ねる
   const W=1080,H=1350,c=document.createElement('canvas'),g=c.getContext('2d'),d=result(),F=(z,f='"Kaisei Decol"')=>`700 ${z}px ${f},"Zen Maru Gothic",sans-serif`;c.width=W;c.height=H;
-  if(mode=='rest')drawRoom(true,0,0);else R.render(scene,cam);const s=$('c'),k=max(W/s.width,900/s.height);g.fillStyle='#2b1a52';g.fillRect(0,0,W,H);g.drawImage(s,(W-s.width*k)/2,(900-s.height*k)*.66,s.width*k,s.height*k);
+  if(mode=='rest')drawRoom(true,0,0);else R.render(scene,cam);const s=$('c'),k=max(W/s.width,900/s.height);g.fillStyle='#2b1a52';g.fillRect(0,0,W,H);g.drawImage(s,(W-s.width*k)/2,(900-s.height*k)*(mode=='rest'?.33:.54),s.width*k,s.height*k);
   let q=g.createLinearGradient(0,0,0,420);q.addColorStop(0,'#1d0f40d9');q.addColorStop(1,'#1d0f4000');g.fillStyle=q;g.fillRect(0,0,W,420);q=g.createLinearGradient(0,640,0,900);q.addColorStop(0,'#2b1a5200');q.addColorStop(1,'#2b1a52');g.fillStyle=q;g.fillRect(0,640,W,H);
-  g.textAlign='center';g.fillStyle='#fff6dc';g.font=F(104);g.fillText('羊が一匹',W/2,140);g.font=F(44);g.fillText(`第${night}夜`+(who()?`　${who()}`:''),W/2,212);
+  g.textAlign='center';g.fillStyle='#fff6dc';const lg=$('logo');if(lg.naturalWidth){const w=600,h=w*lg.naturalHeight/lg.naturalWidth;g.save();g.shadowColor='#1d0f40';g.shadowBlur=26;g.drawImage(lg,(W-w)/2,22,w,h);g.restore()}else{g.font=F(104);g.fillText('羊が一匹',W/2,140)}g.fillStyle='#d9ccff';g.font=F(38);g.fillText(`第${night}夜`+(who()?`　${who()}`:''),W/2,1036);g.fillStyle='#fff6dc';
   g.font=F(150);g.fillText(d.win?`${d.n}匹`:`${floor(farOf()/course.bed2*100)}%`,W/2,905);g.font=F(46);g.fillText(d.win?'で寝かしつけた':`${stageAt(farOf())[0]}まで行けた`,W/2,972);
   const x0=90,x1=W-90,y=1150,X1=v=>x0+(x1-x0)*clamp(v/course.bed2,0,1),z=stages();z.forEach((a,i)=>{const l=X1(a[3]),e=X1(z[i+1]?.[3]??course.bed2);g.fillStyle=a[2];g.beginPath();g.roundRect(l+2,y,e-l-4,26,13);g.fill();g.font='40px sans-serif';g.fillText(a[1],(l+e)/2,y+80)});
   const pile={};for(const o of log){const b=round(X1(o.s)/30),h=pile[b]=(pile[b]||0)+1,X2=clamp(X1(o.s),x0+12,x1-12),Y=y-14-(h-1)*23;g.fillStyle='#fff';for(let i=0;i<7;i++){g.beginPath();g.arc(X2+cos(i*.9)*9,Y+sin(i*.9)*7,7,0,7);g.fill()}g.fillStyle='#3d2b63';g.beginPath();g.ellipse(X2+8,Y+1,5,6,0,0,7);g.fill()}
@@ -734,7 +746,7 @@ function rivalTick(){for(const q of ghosts)q.m.visible=q.dp==deep&&q.s-p.s<120&&
 // 途中の夜は、この端末に残しておく
 const state=()=>mode=='win'||mode=='rest'||mode=='over'?{night:night+1}:{night,n,bedRan,log,rv:rival?.code,gone:tileList().map(q=>q.gone),got:apes().map(o=>!!o.got),rem:rem.map(({s,x,base,ry,rz,deep})=>({s,x,base,ry,rz,deep}))};
 function keep(){try{localStorage.setItem('hitsuji-save',JSON.stringify(state()))}catch{}}
-function panel(h,a,b){$('ttl').textContent=h;$('txt').textContent=a;$('go').textContent=b;$('panel').hidden=false}
+function panel(h,a,b){$('logo').hidden=true;$('ttl').className='';$('ttl').style.cssText='';$('ttl').textContent=h;$('txt').textContent=a;$('go').textContent=b;$('panel').hidden=false}
 
 function bounce(v){p.fell=p.dive=false;p.vy=v*1.25;p.air=true;p.hold=0;sheep.squash=1;tone(210,680,.22,'triangle',.3)}
 function step(dt){ // 物理。1/120秒きざみ
@@ -1065,7 +1077,8 @@ function advance(dt){acc+=dt;while(acc>=1/120){acc-=1/120;if(mode=='run')step(1/
 async function start(d){
   if(!d?.night)try{d=JSON.parse(localStorage.getItem('hitsuji-save')||'{}')}catch{d={}}
   $('who').value=store.name||'';const rv=readCode(location.hash.slice(1));if(rv&&d?.rv!=rv.code)d={night:rv.night};rival=rv||readCode(d?.rv||'');if(rival&&rival.night!=(d.night||1))rival=null;
-  size();await dress();startNight(d?.night||1,d);if(rival&&!(d?.n>1)){$('ttl').textContent=`${rival.name}から\n挑戦状`;$('ttl').style.whiteSpace='pre-line';$('ttl').style.fontSize='clamp(30px,8vw,64px)';$('txt').prepend(Object.assign(document.createElement('span'),{textContent:`第${night}夜、${rival.win?`羊${rival.n}匹で寝かしつけた。`:`${stageAt(rival.far)[0]}まで行けた。`}同じ夢で勝負！`}),document.createElement('br'))}$('go').disabled=false;$('go').textContent=d?.n>1?'つづきから':'転がる';
+  if(self.ART?.logo){$('logo').src=ART.logo;try{await $('logo').decode();$('logo').hidden=false}catch{}}
+  size();await dress();startNight(d?.night||1,d);if(rival&&!(d?.n>1)){$('ttl').textContent=`${rival.name}から挑戦状`;$('ttl').className='rv';$('ttl').style.cssText='font-size:clamp(24px,6.4vw,42px)';$('txt').prepend(Object.assign(document.createElement('span'),{textContent:`第${night}夜、${rival.win?`羊${rival.n}匹で寝かしつけた。`:`${stageAt(rival.far)[0]}まで行けた。`}同じ夢で勝負！`}),document.createElement('br'))}$('go').disabled=false;$('go').textContent=d?.n>1?'つづきから':'転がる';
   requestAnimationFrame(frame);
 }
 const hot=self.claude?.hot;

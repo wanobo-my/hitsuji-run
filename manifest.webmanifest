@@ -1,0 +1,29 @@
+{
+ "name": "羊が一匹",
+ "short_name": "羊が一匹",
+ "description": "眠れない人の夢の中を、虹色の羊が転がっていくゲーム",
+ "lang": "ja",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#2b1a52",
+ "theme_color": "#2b1a52",
+ "icons": [
+  {
+   "src": "img/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "img/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "img/icon-mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

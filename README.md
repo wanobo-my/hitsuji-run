@@ -22,7 +22,7 @@ python3 -m http.server 8000
 ## 中身
 
 - `index.html` ゲーム本体（描画は Three.js r160）
-- `img/art.js` 空の絵をデータ化したもの。元の絵は `img/sky.jpg`
+- `img/art.js` 空の絵とタイトルロゴをデータ化したもの。元の絵は `img/sky.jpg`
 - `img/models.js` 羊・男の子・月・太陽・馬・猿・ピエロ・牧羊犬の3Dモデル。元のGLBは Releases の `models` と `models2`（牧羊犬だけ未掲載）
 - `tools/convert.mjs` GLBを軽くして `img/models.js` を作る道具。羊の寝顔や太陽のまばたきも、ここでテクスチャに描いている
 
