@@ -73,6 +73,10 @@ body.dim{--glow:0 0 4px #1a0d3a,0 0 10px #1a0d3a,0 0 22px #1a0d3acc}.dim #hud,.d
 #card button{background:#efe7ff;padding:0 18px}#card #share{background:#3d2b63;color:#fff6dc}
 #card p{margin:0;font-size:14px}
 #veil{position:fixed;left:50%;top:27%;width:20vmax;height:20vmax;margin:-10vmax;border-radius:50%;background:radial-gradient(#fff 55%,#fff0 72%);transform:scale(0);pointer-events:none}
+/* タイトルへもどる：遊んでいる間は親指の届かない上に置く */
+#home,#back{padding:0 18px;font-size:15px}
+#home{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);padding:0 14px;font-size:13px;opacity:.82}
+.title #home,.room #home,.busy #home,.title #back{display:none}
 /* タイトル */
 .title #hud,.title #bar{display:none}
 .title #panel{inset:0;grid-template-rows:auto 1fr auto;padding:calc(10px + env(safe-area-inset-top)) 16px 64px}
@@ -90,7 +94,8 @@ body.dim{--glow:0 0 4px #1a0d3a,0 0 10px #1a0d3a,0 0 22px #1a0d3acc}.dim #hud,.d
 <div id="dark"></div>
 <div id="tip"><i></i><span></span></div>
 <div id="veil"></div>
-<div id="panel"><img id="logo" alt="" hidden><h1 id="ttl">羊が一匹</h1><p id="txt"><span id="how"><span>左右にすべらせて曲がる。</span><span>上にはじくと跳ぶ、</span><span>下にはじくと急降下。</span></span><span class="aim"><br><span>眠れないあの人を、</span><span>枕まで寝かしつけて。</span></span></p><div><button id="go" disabled>夢を準備中…</button><button id="send" hidden>記録を送る</button></div></div>
+<div id="panel"><img id="logo" alt="" hidden><h1 id="ttl">羊が一匹</h1><p id="txt"><span id="how"><span>左右にすべらせて曲がる。</span><span>上にはじくと跳ぶ、</span><span>下にはじくと急降下。</span></span><span class="aim"><br><span>眠れないあの人を、</span><span>枕まで寝かしつけて。</span></span></p><div><button id="go" disabled>夢を準備中…</button><button id="send" hidden>記録を送る</button><button id="back">タイトルへ</button></div></div>
+<button id="home">タイトルへ</button>
 <button id="log" hidden>記録を送る</button>
 <dialog id="card" aria-label="記録を送る"><img id="pic" alt="今夜の記録カード"><label for="who">なまえ<input id="who" maxlength="10" autocomplete="off" placeholder="羊飼い"></label><div><button id="share">友達に送る</button><button id="copy">文とリンクをコピー</button><button id="save">画像を保存</button><button id="shut">もどる</button></div><p id="msg" role="status">リンクを開いた友達は、同じ夜に挑戦できます。</p></dialog>
 <button id="mute" aria-pressed="false">音 あり</button>
@@ -675,7 +680,7 @@ function hud(){
   const m=120+(n-1)*P.minutes;$('clock').firstChild.data=floor(m/60)+':'+String(m%60).padStart(2,'0');$('count').firstChild.data=n+'匹め';
   $('best').textContent=store.best?`最少 ${store.best}匹`:`残り ${P.sheep-n}匹`;
   $('bar').querySelectorAll('b:not(#me)').forEach(b=>b.remove());for(const r of rem){const b=document.createElement('b');b.style.left=clamp(r.s/course.bed2*100,0,100)+'%';$('bar').append(b)}
-  if(rival){const b=document.createElement('b');b.className='rv';b.style.left=(rival.win?100:clamp(rival.far/course.bed2*100,0,100))+'%';$('bar').append(b)}$('log').hidden=n<2;
+  if(rival){const b=document.createElement('b');b.className='rv';b.style.left=(rival.win?100:clamp(rival.far/course.bed2*100,0,100))+'%';$('bar').append(b)}$('log').hidden=n<2||mode=='title';
 }
 function addRemnant(d,quiet){
   const m=makeBody(sheepLo);m.mood('sleep');
@@ -956,6 +961,7 @@ function tip(running){
   const e=$('tip'),o=course.items.find(o=>o.type=='fence'),d=o?o.s-p.s:99,first=n==1&&night==1&&!store.nights||!ACT.jumped&&n<4;let m='';
   if(running&&first){if(deep)m=p.s>course.ab[0]+70?'':fine?'矢印キーで上下左右に':'指をすべらせて上下左右に';else if(p.s<26)m=fine?'← → で曲がる':'左右にすべらせて曲がる';else if(d>1&&d<26&&!p.air)m=fine?'スペースか ↑ でジャンプ':'上にはじいてジャンプ'}
   if(running&&deep&&p.s<course.ab[0]+34&&!m&&(store.deeps||0)<3)m=fine?'矢印キーで上下左右に':'指をすべらせて上下左右に';
+  document.body.classList.toggle('busy',mode!='run');
   document.body.classList.toggle('dim',mode!='title'&&mode!='intro'&&mode!='rest'&&(deep||NOW.am>.86));
   if(m)e.lastElementChild.textContent=m;e.classList.toggle('on',!!m);e.classList.toggle('side',!/ジャンプ/.test(m));
 }
@@ -1069,7 +1075,7 @@ function begin(){ // 寝室の一幕をはさんで夢へ
   if($('go').disabled)return;audio();view(false);$('panel').hidden=true;$('go').blur();$('send').hidden=true;if(mode=='rest'||mode=='over'){rival=null;done=null;startNight(night+1)}
   mode='intro';modeT=0;$('say').classList.remove('on');me.said=false;$('veil').style.opacity=1;document.body.classList.add('room');
 }
-function enter(){document.body.classList.remove('room');wake=1;spawn();if(I.press){I.x0=I.x;I.px0=p.x}}
+function enter(){document.body.classList.remove('room');wake=1;spawn();hud();if(I.press){I.x0=I.x;I.px0=p.x}}
 $('go').onclick=begin;
 const fine=matchMedia('(hover:hover) and (pointer:fine)').matches;if(fine)$('how').innerHTML='<span>← → で曲がる。</span><span>スペースか ↑ で跳ぶ、</span><span>↓ で急降下。</span>';
 $('mute').onclick=()=>{muted=!muted;if(out)out.gain.value=muted?0:.5;$('mute').textContent=muted?'音 なし':'音 あり';$('mute').setAttribute('aria-pressed',muted);$('mute').blur()};
@@ -1087,16 +1093,28 @@ function frame(now){
   requestAnimationFrame(frame);if(self.__hold)return;if($('card').open){prev=now;return}const dt=min(.05,(now-prev)/1000||0);tune(now-prev);prev=now;advance(dt);draw(dt);
 }
 function advance(dt){acc+=dt;while(acc>=1/120){acc-=1/120;if(mode=='run')step(1/120)}}
+const lead=$('txt').innerHTML; // タイトルの説明文（操作の書き分けのあとで控える）
+function title(d){ // タイトル画面を出す。d=つづきの記録
+  startNight(d?.night||1,d);$('ttl').className='';$('ttl').style.cssText='';$('ttl').textContent='羊が一匹';$('txt').innerHTML=lead;$('logo').hidden=!$('logo').naturalWidth;
+  const more=d?.n>1;
+  if(rival&&!more){$('ttl').textContent=`${rival.name}から挑戦状`;$('ttl').className='rv';$('ttl').style.cssText='font-size:clamp(24px,6.4vw,42px)';$('txt').prepend(Object.assign(document.createElement('span'),{textContent:`第${night}夜、${rival.win?`羊${rival.n}匹で寝かしつけた。`:`${stageAt(rival.far)[0]}まで行けた。`}`}),Object.assign(document.createElement('span'),{textContent:'同じ夢で勝負！'}),document.createElement('br'))}
+  $('go').disabled=false;$('go').textContent=more?'つづきから':'転がる';$('panel').hidden=false;
+}
+function home(){ // 夜の途中なら羊の数も散った羊もそのまま、終わった夜なら次の夜の頭から
+  if(!/run|rest|over/.test(mode))return;const d=state();keep();if(mode!='run')rival=null;done=null;upP();I.drag=I.press=I.skip=false;shake=wake=0;
+  mode='title';modeT=0;document.body.classList.remove('room');$('say').classList.remove('on');$('tip').classList.remove('on');$('send').hidden=true;$('log').hidden=true;$('veil').style.opacity=0;view(true);title(d);document.activeElement?.blur();
+}
+$('home').onclick=$('back').onclick=home;
 async function start(d){
   if(!d?.night)try{d=JSON.parse(localStorage.getItem('hitsuji-save')||'{}')}catch{d={}}
   $('who').value=store.name||'';const rv=readCode(location.hash.slice(1));if(rv&&d?.rv!=rv.code)d={night:rv.night};rival=rv||readCode(d?.rv||'');if(rival&&rival.night!=(d.night||1))rival=null;
   if(self.ART?.logo){$('logo').src=ART.logo;try{await $('logo').decode();$('logo').hidden=false}catch{}}
-  size();await dress();startNight(d?.night||1,d);if(rival&&!(d?.n>1)){$('ttl').textContent=`${rival.name}から挑戦状`;$('ttl').className='rv';$('ttl').style.cssText='font-size:clamp(24px,6.4vw,42px)';$('txt').prepend(Object.assign(document.createElement('span'),{textContent:`第${night}夜、${rival.win?`羊${rival.n}匹で寝かしつけた。`:`${stageAt(rival.far)[0]}まで行けた。`}`}),Object.assign(document.createElement('span'),{textContent:'同じ夢で勝負！'}),document.createElement('br'))}$('go').disabled=false;$('go').textContent=d?.n>1?'つづきから':'転がる';
+  size();await dress();title(d);
   requestAnimationFrame(frame);
 }
 const hot=self.claude?.hot;
 hot?.snapshot?.(state);addEventListener('hashchange',()=>{if(readCode(location.hash.slice(1)))location.reload()});
 hot?.ready?hot.ready(start):start(hot?.data??{});
-self.game={setDay(day,t,n){Object.assign(sky2,{day,t,n})},R,scene,P,I,p,step,advance,draw,down,upP,begin,enter,next,startNight,pitAt,set T(v){runT=v},pack,readCode,words,openCard,say,async hear(z,sec){const o=[AC,out,bus,lpf,echo,noiseB,tick];AC=new OfflineAudioContext(1,44100*sec,44100);out=AC.createGain();out.gain.value=.5;out.connect(AC.destination);wire();const q=60/BAND[z].bpm;for(let k=0;k*q/4<sec-.2;k++)note(z,k,k*q/4+.02,q,0);const b=await AC.startRendering();[AC,out,bus,lpf,echo,noiseB,tick]=o;return b.getChannelData(0)},tune,get low(){return low},jump,dive,get deep(){return deep},get S(){return{log,rival,ghosts,done,song,runT,day:sky2.day,mode,n,night,rem,course,bedRan,modeT}},set night(k){startNight(k)}};
+self.game={home,setDay(day,t,n){Object.assign(sky2,{day,t,n})},R,scene,P,I,p,step,advance,draw,down,upP,begin,enter,next,startNight,pitAt,set T(v){runT=v},pack,readCode,words,openCard,say,async hear(z,sec){const o=[AC,out,bus,lpf,echo,noiseB,tick];AC=new OfflineAudioContext(1,44100*sec,44100);out=AC.createGain();out.gain.value=.5;out.connect(AC.destination);wire();const q=60/BAND[z].bpm;for(let k=0;k*q/4<sec-.2;k++)note(z,k,k*q/4+.02,q,0);const b=await AC.startRendering();[AC,out,bus,lpf,echo,noiseB,tick]=o;return b.getChannelData(0)},tune,get low(){return low},jump,dive,get deep(){return deep},get S(){return{log,rival,ghosts,done,song,runT,day:sky2.day,mode,n,night,rem,course,bedRan,modeT}},set night(k){startNight(k)}};
 }
 </script></body></html>
