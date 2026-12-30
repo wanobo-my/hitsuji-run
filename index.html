@@ -253,7 +253,7 @@ function makeCourse(night){
     pony(s){for(const k of [0,21])[-2.1,0,2.1].forEach((x,i)=>add('pony',s+k,{x,ph:(i*(k?2:1)+r()*.4)*2.1}));return 62},
     drum(s){add('jelly',s,{x:r()*2.6-1.3,drum:true});add('pit',s+7,{len:22});return 74},
     hoop(s){add('star',s,{x:0,hoop:true});add('fence',s+24,{w:6.6,h:1.35});add('wall',s+38,{w:6.6,h:3.1});return 82},
-    balls(s){const k=floor(r()*3);[-2.1,0,2.1].forEach((x,i)=>add('cball',s,{x,q:1.45,hi:i==k,joke:!i}));[-2.1,0,2.1].forEach((x,i)=>add('cball',s+27,{x,q:1.45,hi:i!=(k+1)%3}));return 72}
+    balls(s){const k=floor(r()*3),row=(s,o,joke)=>[-2.1,0,2.1].filter((x,i)=>i!=o).forEach((x,i)=>add('cball',s,{x:o==1?x*1.2:x,q:1.45,hi:i==night%2,joke:joke&&!i}));row(s,k,true);row(s+27,(k+1+night%2)%3);return 72} // 1列に2個。1か所は必ず道が空く
   };
   const mix=o=>{const a=Object.keys(o);for(let i=a.length-1;i>0;i--){const j=floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   // 夜ごとに違う仕掛けが回ってくるよう、決まった並びを順に取り出してから混ぜる
