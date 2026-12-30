@@ -40,7 +40,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 #logo:not([hidden])+h1:not(.rv){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 #panel h1{margin:0;font-size:clamp(58px,15vw,112px);line-height:1.05;letter-spacing:.04em}
 #panel p{margin:10px 0 16px;max-width:34em;background:#fffffff0;border-radius:24px;padding:10px 24px}
-#panel span{display:inline-block}
+#panel span{display:inline-block}#panel .aim{display:inline}
 #say.low{inset:62% 16px auto}
 button{font:inherit;color:#3d2b63;pointer-events:auto;cursor:pointer;min-height:44px;border:0;border-radius:99px;background:#fff}
 button:focus-visible{outline:4px solid #ff8fb4;outline-offset:2px}
@@ -73,7 +73,16 @@ body.dim{--glow:0 0 4px #1a0d3a,0 0 10px #1a0d3a,0 0 22px #1a0d3acc}.dim #hud,.d
 #card button{background:#efe7ff;padding:0 18px}#card #share{background:#3d2b63;color:#fff6dc}
 #card p{margin:0;font-size:14px}
 #veil{position:fixed;left:50%;top:27%;width:20vmax;height:20vmax;margin:-10vmax;border-radius:50%;background:radial-gradient(#fff 55%,#fff0 72%);transform:scale(0);pointer-events:none}
-</style></head><body>
+/* タイトル */
+.title #hud,.title #bar{display:none}
+.title #panel{inset:0;grid-template-rows:auto 1fr auto;padding:calc(10px + env(safe-area-inset-top)) 16px 64px}
+.title #logo{grid-row:1;width:min(94vw,520px,56vh)}
+.title #ttl.rv{grid-row:2;align-self:start}
+.title #ttl.rv~#txt .aim{display:none}
+.title #txt{grid-row:3}.title #panel>div{grid-row:4}
+@media(min-aspect-ratio:6/5){.title #panel{inset:0 52% 0 0;align-content:center;grid-template-rows:none;padding:12px 0 12px 24px}.title #logo{width:min(44vw,620px,96vh)}.title #logo:has(+h1.rv){width:min(34vw,420px,60vh)}.title #ttl.rv{align-self:auto}}
+@media(max-height:430px){.title #txt{margin:4px 0 10px;padding:6px 16px;font-size:14px}.title #logo:has(+h1.rv){width:min(30vw,38vh)}.title #ttl.rv{font-size:24px!important}}
+</style></head><body class="title">
 <canvas id="c" aria-label="羊が転がるゲーム画面"></canvas>
 <div id="hud"><div id="clock">2:00<small>朝7:00まで</small></div><span></span><div id="count">1匹め<small id="best"></small></div></div>
 <div id="bar"><b id="me"></b></div>
@@ -81,7 +90,7 @@ body.dim{--glow:0 0 4px #1a0d3a,0 0 10px #1a0d3a,0 0 22px #1a0d3acc}.dim #hud,.d
 <div id="dark"></div>
 <div id="tip"><i></i><span></span></div>
 <div id="veil"></div>
-<div id="panel"><img id="logo" alt="" hidden><h1 id="ttl">羊が一匹</h1><p id="txt"><span id="how"><span>左右にすべらせて曲がる。</span><span>上にはじくと跳ぶ、</span><span>下にはじくと急降下。</span></span><br><span>眠れないあの人を、</span><span>枕まで寝かしつけて。</span></p><div><button id="go" disabled>夢を準備中…</button><button id="send" hidden>記録を送る</button></div></div>
+<div id="panel"><img id="logo" alt="" hidden><h1 id="ttl">羊が一匹</h1><p id="txt"><span id="how"><span>左右にすべらせて曲がる。</span><span>上にはじくと跳ぶ、</span><span>下にはじくと急降下。</span></span><span class="aim"><br><span>眠れないあの人を、</span><span>枕まで寝かしつけて。</span></span></p><div><button id="go" disabled>夢を準備中…</button><button id="send" hidden>記録を送る</button></div></div>
 <button id="log" hidden>記録を送る</button>
 <dialog id="card" aria-label="記録を送る"><img id="pic" alt="今夜の記録カード"><label for="who">なまえ<input id="who" maxlength="10" autocomplete="off" placeholder="羊飼い"></label><div><button id="share">友達に送る</button><button id="copy">文とリンクをコピー</button><button id="save">画像を保存</button><button id="shut">もどる</button></div><p id="msg" role="status">リンクを開いた友達は、同じ夜に挑戦できます。</p></dialog>
 <button id="mute" aria-pressed="false">音 あり</button>
@@ -261,6 +270,9 @@ const tileAt=(p,s)=>p?.tiles?.find(q=>s>=q.s&&s<=q.s+q.len);
 const pitAt=s=>{const p=holeAt(s),q=tileAt(p,s);if(p?.halves&&solid())return;return q&&!q.gone?undefined:p}; // 割れていない床があれば穴ではない
 
 /* ---------- 手描きの質感 ---------- */
+// 光のにじみ。canvasの半透明はSafariで色が化けるため、画素をじかに作る。stops=[位置,赤,緑,青,濃さ]
+function glowT(n,r0,stops){const d=new Uint8Array(n*n*4),c=n/2;for(let i=0;i<n*n;i++){const k=clamp((hypot(i%n+.5-c,floor(i/n)+.5-c)-r0)/(c-r0),0,1);let j=1;while(j<stops.length-1&&k>stops[j][0])j++;const a=stops[j-1],b=stops[j],f=(k-a[0])/(b[0]-a[0]);for(let q=0;q<4;q++)d[i*4+q]=round(lerp(a[q+1],b[q+1],f)*(q==3?255:1))}
+  const t=new T.DataTexture(d,n,n);t.colorSpace=T.SRGBColorSpace;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}
 function paint(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=R.capabilities.getMaxAnisotropy();return t}
 function blades(g,w,h,n,r,len=16){for(let i=0;i<n;i++){const x=r()*w,y=r()*h,l=len*(.5+r()),a=-PI/2+(r()-.5)*1.3;g.strokeStyle=`hsl(${84+r()*26} ${42+r()*18}% ${36+r()*26}%)`;g.lineWidth=1.2+r()*1.8;for(const oy of [0,h]){g.beginPath();g.moveTo(x,y+oy);g.quadraticCurveTo(x+cos(a)*l*.4,y+oy-l*.6,x+cos(a)*l,y+oy+sin(a)*l);g.stroke()}}}
 const roadTex=paint(2048,1024,(g,w,h)=>{
@@ -541,15 +553,15 @@ c*=dim;gl_FragColor=vec4(c,1.);
 }`}));
 sky.renderOrder=-3;sky.frustumCulled=false;scene.add(sky);
 const sun=new T.Group,sunSkin=['t','tBlink'].map(k=>skin('sun',k,{fog:false,roughness:.55,emissive:'#fff',emissiveIntensity:.42})),sunBall=mesh(model('sun',250),sunSkin[0],false);
-{sunBall.receiveShadow=false;const halo=new T.Mesh(new T.PlaneGeometry(520,520),new T.MeshBasicMaterial({fog:false,transparent:true,depthWrite:false,map:paint(256,256,g=>{const q=g.createRadialGradient(128,128,20,128,128,128);q.addColorStop(0,'rgba(255,226,150,.9)');q.addColorStop(.5,'rgba(255,205,160,.35)');q.addColorStop(1,'rgba(255,200,180,0)');g.fillStyle=q;g.fillRect(0,0,256,256)})}));halo.position.z=-90;
+{sunBall.receiveShadow=false;const halo=new T.Mesh(new T.PlaneGeometry(520,520),new T.MeshBasicMaterial({fog:false,transparent:true,depthWrite:false,map:glowT(256,20,[[0,255,226,150,.9],[.5,255,205,160,.35],[1,255,200,180,0]])}));halo.position.z=-90;
  sun.add(halo,sunBall);sun.traverse(o=>o.frustumCulled=false);scene.add(sun)}
 
-const blob=new T.Mesh(new T.CircleGeometry(1,40),new T.MeshBasicMaterial({map:paint(128,128,g=>{const q=g.createRadialGradient(64,64,10,64,64,64);q.addColorStop(0,'rgba(50,40,70,1)');q.addColorStop(.7,'rgba(50,40,70,.75)');q.addColorStop(1,'rgba(50,40,70,0)');g.fillStyle=q;g.fillRect(0,0,128,128)}),transparent:true,opacity:.5,depthWrite:false}));blob.rotation.x=-PI/2;blob.renderOrder=1;scene.add(blob);
+const blob=new T.Mesh(new T.CircleGeometry(1,40),new T.MeshBasicMaterial({map:glowT(128,10,[[0,50,40,70,1],[.7,50,40,70,.75],[1,50,40,70,0]]),transparent:true,opacity:.5,depthWrite:false}));blob.rotation.x=-PI/2;blob.renderOrder=1;scene.add(blob);
 // 毛のつぶ
 const puffs=Array.from({length:42},(_,i)=>{const m=new T.Mesh(curlBall,new T.MeshStandardMaterial({color:WOOL[i%8],roughness:1}));m.visible=false;scene.add(m);return{m,t:0,v:new T.Vector3}});let pi=0;
 function burst(p,n,k=5){for(let i=0;i<n;i++){const q=puffs[pi++%puffs.length];q.m.visible=true;q.t=1;q.m.position.copy(p);q.v.set((Math.random()-.5)*k*2,Math.random()*k,(Math.random()-.5)*k*2)}}
 // 空中の光のつぶ
-const motes=(()=>{const n=130,p=new Float32Array(n*3);for(let i=0;i<n;i++)p.set([(Math.random()-.5)*26,Math.random()*9,-Math.random()*40],i*3);const g=new T.BufferGeometry;g.setAttribute('position',new T.BufferAttribute(p,3));const m=new T.Points(g,new T.PointsMaterial({size:.17,map:paint(64,64,g=>{const q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'#fff');q.addColorStop(.25,'rgba(255,240,190,.9)');q.addColorStop(1,'rgba(255,230,180,0)');g.fillStyle=q;g.fillRect(0,0,64,64)}),transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));m.frustumCulled=false;scene.add(m);return m})();
+const motes=(()=>{const n=130,p=new Float32Array(n*3);for(let i=0;i<n;i++)p.set([(Math.random()-.5)*26,Math.random()*9,-Math.random()*40],i*3);const g=new T.BufferGeometry;g.setAttribute('position',new T.BufferAttribute(p,3));const m=new T.Points(g,new T.PointsMaterial({size:.17,map:glowT(64,0,[[0,255,255,255,1],[.25,255,240,190,.9],[1,255,230,180,0]]),transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));m.frustumCulled=false;scene.add(m);return m})();
 
 /* ---------- 眠れない人の寝室 ---------- */
 const room=new T.Scene,rcam=new T.PerspectiveCamera(42,1,.1,100),me={};
@@ -911,7 +923,7 @@ const armG=bake([[new T.ExtrudeGeometry(spade(5.75,.82),{depth:.3,bevelEnabled:t
   const g=new T.SphereGeometry(1,56,36),a=g.attributes.position,k=v=>Math.sign(v)*abs(v)**.42;for(let i=0;i<a.count;i++){const x=k(a.getX(i)),y=k(a.getY(i)),z=a.getZ(i),e=(1-abs(x)**3*.5)*(1-abs(y)**3*.5);a.setXYZ(i,x*1.32*(1-.10*(1-y*y)),y*.9*(1-.12*(1-x*x)),z*.62*e)}
   g.computeVertexNormals();return bake([[g,M(),(v,c)=>{const q=hypot(v.x*.72,v.y);c.set(q<.42?(Math.atan2(v.y,v.x*.72)/PI*5+99)%1<.5?'#ff9cc8':'#ffc2dc':'#ece2ff')}]])})();
 const softM=glow(std({roughness:.8,envMapIntensity:.45}),SOFT),gemM=std({roughness:.05,envMapIntensity:2,emissive:'#ff2f7a',emissiveIntensity:.35});
-const haloT=paint(128,128,g=>{const q=g.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'#ffffffcc');q.addColorStop(.35,'#ffffff55');q.addColorStop(1,'#ffffff00');g.fillStyle=q;g.fillRect(0,0,128,128)});
+const haloT=glowT(128,0,[[0,255,255,255,.8],[.35,255,255,255,.33],[1,255,255,255,0]]);
 const haloM=Object.fromEntries(Object.entries({hand:'#ffb45a',eye:'#ff4f9a',clock:'#ffc26a',pillow:'#b9a4ff'}).map(([k,c])=>[k,new T.SpriteMaterial({map:haloT,color:c,transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending,fog:true})]));
 function relic(o){ // 深淵に浮かぶもの
   const m=new T.Group,put=(g,k)=>{const h=mesh(g,k,false);h.receiveShadow=false;m.add(h);return h};
@@ -1034,7 +1046,7 @@ const g=hill(p.s),px=mid(p.s)+p.x,sh=sheep,k=(a)=>1-exp(-a*dt),port=innerWidth<i
   dark=max(0,dark-dt*1.5);$('dark').style.opacity=deep?min(1,dark):running?smooth((p.s-course.ab[0]+5)/5)*(p.s<course.ab[0]+1):0;tip(running);
   rivalTick();R.render(scene,cam);
 }
-function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(document.body.classList.contains('title'))view(true)}
 addEventListener('resize',size);
 
 /* ---------- 操作 ---------- */
@@ -1052,8 +1064,9 @@ const keys={};const steer=()=>I.key=(keys.ArrowRight||keys.KeyD?1:0)-(keys.Arrow
 addEventListener('keydown',e=>{if($('card').open||e.target.tagName=='INPUT')return;if(e.target.tagName=='BUTTON'&&(e.code=='Space'||e.code=='Enter'))return;if(/Arrow|Space/.test(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=1;steer();if(/Space|ArrowUp|KeyW/.test(e.code)){if(mode=='title')return begin();if(mode=='run')jump();else{down();upP()}}if(/ArrowDown|KeyS/.test(e.code))dive()});
 addEventListener('keyup',e=>{keys[e.code]=0;steer()});
 addEventListener('blur',()=>{pid=null;for(const k in keys)keys[k]=0;I.key=I.ky=0;upP()});addEventListener('contextmenu',e=>{if(!$('card').open)e.preventDefault()});
+function view(on){const w=innerWidth,h=innerHeight;if(on)w>h*1.2?cam.setViewOffset(w,h,-w*.23,-h*.10,w,h):cam.setViewOffset(w,h,0,-h*.075,w,h);else cam.clearViewOffset();document.body.classList.toggle('title',on)}
 function begin(){ // 寝室の一幕をはさんで夢へ
-  if($('go').disabled)return;audio();$('panel').hidden=true;$('go').blur();$('send').hidden=true;if(mode=='rest'||mode=='over'){rival=null;done=null;startNight(night+1)}
+  if($('go').disabled)return;audio();view(false);$('panel').hidden=true;$('go').blur();$('send').hidden=true;if(mode=='rest'||mode=='over'){rival=null;done=null;startNight(night+1)}
   mode='intro';modeT=0;$('say').classList.remove('on');me.said=false;$('veil').style.opacity=1;document.body.classList.add('room');
 }
 function enter(){document.body.classList.remove('room');wake=1;spawn();if(I.press){I.x0=I.x;I.px0=p.x}}
@@ -1078,7 +1091,7 @@ async function start(d){
   if(!d?.night)try{d=JSON.parse(localStorage.getItem('hitsuji-save')||'{}')}catch{d={}}
   $('who').value=store.name||'';const rv=readCode(location.hash.slice(1));if(rv&&d?.rv!=rv.code)d={night:rv.night};rival=rv||readCode(d?.rv||'');if(rival&&rival.night!=(d.night||1))rival=null;
   if(self.ART?.logo){$('logo').src=ART.logo;try{await $('logo').decode();$('logo').hidden=false}catch{}}
-  size();await dress();startNight(d?.night||1,d);if(rival&&!(d?.n>1)){$('ttl').textContent=`${rival.name}から挑戦状`;$('ttl').className='rv';$('ttl').style.cssText='font-size:clamp(24px,6.4vw,42px)';$('txt').prepend(Object.assign(document.createElement('span'),{textContent:`第${night}夜、${rival.win?`羊${rival.n}匹で寝かしつけた。`:`${stageAt(rival.far)[0]}まで行けた。`}同じ夢で勝負！`}),document.createElement('br'))}$('go').disabled=false;$('go').textContent=d?.n>1?'つづきから':'転がる';
+  size();await dress();startNight(d?.night||1,d);if(rival&&!(d?.n>1)){$('ttl').textContent=`${rival.name}から挑戦状`;$('ttl').className='rv';$('ttl').style.cssText='font-size:clamp(24px,6.4vw,42px)';$('txt').prepend(Object.assign(document.createElement('span'),{textContent:`第${night}夜、${rival.win?`羊${rival.n}匹で寝かしつけた。`:`${stageAt(rival.far)[0]}まで行けた。`}`}),Object.assign(document.createElement('span'),{textContent:'同じ夢で勝負！'}),document.createElement('br'))}$('go').disabled=false;$('go').textContent=d?.n>1?'つづきから':'転がる';
   requestAnimationFrame(frame);
 }
 const hot=self.claude?.hot;
