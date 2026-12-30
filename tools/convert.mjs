@@ -1,7 +1,8 @@
 // GLB → ゲーム用の軽い形（models.js）。使い方: node convert.mjs 入力フォルダ 出力.js
 import {NodeIO} from '@gltf-transform/core';import {MeshoptSimplifier as S} from 'meshoptimizer';import sharp from 'sharp';import fs from 'fs';
 await S.ready;const [,,dir,out]=process.argv;
-const LIST={sheep:['sheep',22000,1024],sheepLo:['sheep',4500,0],boyOpen:['boy-open-eyes',14000,1024],boySleep:['boy-sleep',14000,1024],moon:['moon',7000,512],sun:['sun',12000,1024]};
+const LIST={sheep:['sheep',22000,1024],sheepLo:['sheep',4500,0],boyOpen:['boy-open-eyes',14000,1024],boySleep:['boy-sleep',14000,1024],moon:['moon',7000,512],sun:['sun',12000,1024],
+  horse:['horse',5000,1024],monkey1:['monkey01',5000,512],monkey2:['monkey02',5000,512],monkey3:['monkey03',5000,512],clown:['clown-normal',8000,1024],clownOpen:['clown-open-mouth',10000,1024]};
 // 表情ちがいの絵柄：モデルの表面(x,y)から逆算して、テクスチャに直接描く
 const lid=(cx,cy,rx,ry,ink)=>({cx,cy,rx,ry,f:(x,y,skin)=>{const d=Math.abs(y+.42-.42*x*x);return d<.085&&Math.abs(x)<.9?ink:skin}});
 const FACE={sheep:{tSleep:[lid(-.0888,-.0513,.05,.052,[92,52,48]),lid(.095,-.0644,.05,.052,[92,52,48])],
