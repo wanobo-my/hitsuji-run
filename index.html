@@ -686,6 +686,9 @@ const sun=new T.Group,sunSkin=['t','tBlink'].map(k=>skin('sun',k,{fog:false,roug
 {sunBall.receiveShadow=false;const halo=new T.Mesh(new T.PlaneGeometry(520,520),new T.MeshBasicMaterial({fog:false,transparent:true,depthWrite:false,map:glowT(256,20,[[0,255,226,150,.9],[.5,255,205,160,.35],[1,255,200,180,0]])}));halo.position.z=-90;
  sun.add(halo,sunBall);sun.traverse(o=>o.frustumCulled=false);scene.add(sun)}
 
+// 急な夜に昇ってくる月
+const bigMoonM=std({vertexColors:false,fog:false,roughness:.5,emissiveIntensity:.5}),bigMoon=new T.Group,moonHalo=new T.Mesh(new T.PlaneGeometry(520,520),new T.MeshBasicMaterial({fog:false,transparent:true,depthWrite:false,opacity:.7,map:glowT(256,20,[[0,255,255,255,.75],[.5,255,255,255,.22],[1,255,255,255,0]])}));
+{const m=mesh(model('moon',215),bigMoonM,false);m.receiveShadow=false;moonHalo.position.z=-80;bigMoon.add(moonHalo,m);bigMoon.visible=false;scene.add(bigMoon)}
 const blob=new T.Mesh(new T.CircleGeometry(1,40),new T.MeshBasicMaterial({map:glowT(128,10,[[0,50,40,70,1],[.7,50,40,70,.75],[1,50,40,70,0]]),transparent:true,opacity:.5,depthWrite:false}));blob.rotation.x=-PI/2;blob.renderOrder=1;scene.add(blob);
 // 毛のつぶ
 const puffs=Array.from({length:42},(_,i)=>{const m=new T.Mesh(curlBall,new T.MeshStandardMaterial({color:WOOL[i%8],roughness:1}));m.visible=false;scene.add(m);return{m,t:0,v:new T.Vector3}});let pi=0;
@@ -747,7 +750,7 @@ function drawRoom(asleep,zoom,dt){
 }
 async function dress(){ // 絵を貼り、空の光を反射に使う
   await Promise.all(['sky.jpg',...Object.keys(skins)].map(load));
-  sky.material.uniforms.m.value=tex['sky.jpg'];for(const k in skins){const x=tex[k],m=skins[k];if(!x)continue;x.flipY=false;x.anisotropy=4;x.needsUpdate=true;m.map=x;if(m.emissiveIntensity<1)m.emissiveMap=x;m.needsUpdate=true}ponySkin.map=ponySkin.emissiveMap=tex['horse.t'];ponySkin.needsUpdate=true;
+  sky.material.uniforms.m.value=tex['sky.jpg'];for(const k in skins){const x=tex[k],m=skins[k];if(!x)continue;x.flipY=false;x.anisotropy=4;x.needsUpdate=true;m.map=x;if(m.emissiveIntensity<1)m.emissiveMap=x;m.needsUpdate=true}ponySkin.map=ponySkin.emissiveMap=tex['horse.t'];ponySkin.needsUpdate=true;bigMoonM.map=bigMoonM.emissiveMap=tex['moon.t'];bigMoonM.needsUpdate=true;
   if(tex['sky.jpg']){const w=tex['sky.jpg'].clone();w.repeat.set(.13,.75);w.offset.set(.63,.25);me.win.material=new T.MeshBasicMaterial({map:w})}
   const e=new T.Scene,g=new T.PMREMGenerator(R),k=sky.clone();k.scale.setScalar(.1);e.add(k);const l=new T.Mesh(ball,new T.MeshBasicMaterial({color:new T.Color(9,7.5,5)}));l.position.set(-22,30,14);l.scale.setScalar(6);e.add(l);
   scene.environment=room.environment=g.fromScene(e,.02).texture;me.night();R.compile(room,rcam); // 寝室は先に準備して、始まる時のカクつきを防ぐ
@@ -792,7 +795,7 @@ const LEAD={
   shami:(f,t,d)=>{osc(f,t,.26,.17,'sawtooth',{cut:3000});osc(f*2.01,t,.09,.05,'square',{cut:4200});hiss(t,.02,.09,2600,'bandpass')},
   organ:(f,t,d)=>{osc(f*2,t,d*.92,.045,'square',{a:.012,vib:.009,hold:1,cut:2600});osc(f*4,t,d*.9,.045,'sine',{a:.01,vib:.009,hold:1});osc(f,t,d*.9,.07,'triangle',{hold:1})},
   ghost:(f,t,d)=>{osc(f*2,t,d*2.4,.1,'sine',{a:d*.7,vib:.01,wet:1});osc(f*2.012,t,d*2.2,.05,'triangle',{a:d*.8,wet:1})}};
-const place=()=>mode=='rest'||mode=='win'||mode=='intro'?'calm':deep?'deep':p.s>course.ab[1]-1?'calm':['candy','dusk','zoo','park'].find(z=>p.s>course[z][0]-6&&p.s<course[z][1])||'base';
+const place=()=>mode=='rest'||mode=='win'||mode=='intro'?'calm':deep?'deep':p.s>course.ab[1]-1?'calm':ev.eve>.5?'dusk':['candy','dusk','zoo','park'].find(z=>p.s>course[z][0]-6&&p.s<course[z][1])||'base';
 function note(z,k,t,q,near){ // 16分音符ひとつぶん。k=通し番号 q=4分音符の秒数
   const b=BAND[z],bar=(k>>4)%32,st=k%16,beat=st>>2,B=(bar>>3)%2,verse=bar>>4,i8=bar%8,sc=z=='dusk'?(sky2.day<0?MAJ:MIN):b.sc,warp=2**((-near*4+near*sin(k*.7)*1.3)/12);
   const deg=d=>hz(b.root+sc[(d%7+7)%7]+12*floor(d/7))*warp,root=(B?CH_B:CH_A)[i8],tri=[root,root+2,root+4];if(z=='zoo')tri[1]=root+4;
@@ -842,7 +845,10 @@ function leave(s,x,pit){ // 散った羊をその場に残す（重なれば積�
 // 夢のハプニング：sn=くしゃみ ro=寝返り sway=月の幻惑 nt=まっくら
 const ev={sn:0,dir:1,ro:0,rd:1,swayOn:false,sway:0,ntOn:false,nt:0,told:0};
 function fate(){ // 同じ夜の同じ匹数なら、だれが遊んでも同じことが起きる
-  const R=rng(night*977+n*131+3);R();Object.assign(ev,{sn:0,ro:0,told:0,swayOn:night>1&&R()<min(.6,.22+.04*night+.01*n),ntOn:R()<min(.65,.06+.05*(night-1)+.014*(n-1))});
+  const R=rng(night*977+n*131+3);R();Object.assign(ev,{sn:0,ro:0,told:0,swayOn:night>1&&R()<min(.4,.16+.02*night+.005*n),ntOn:R()<min(.65,.06+.05*(night-1)+.014*(n-1)),et:0,eve:0,at:0,red:false});
+  // 急に夜が来る：太陽が回って沈み、反対側から月が昇る。黄色い月は道がうねり、赤い月は薄暗くなる
+  if(night>1&&(n+night)%3==0&&R()<.62){ // 続けて起きないよう、3匹に1回だけ機会がある
+    ev.red=R()<.5;for(let i=0;i<9;i++){const s=140+R()*(course.bed1-400);if(!['dusk','park'].some(z=>s>course[z][0]-150&&s<course[z][1])){ev.at=s;ev.swayOn=false;break}}}
 }
 const apes=()=>course.items.filter(o=>o.type=='monkey');
 const tileList=()=>course.pits.flatMap(o=>o.tiles||[]);
@@ -933,6 +939,11 @@ function step(dt){ // 物理。1/120秒きざみ
     if(ev.sn>1&&ev.sn<1.5){const m=ev.dir*(p.air?11:8)*dt;p.x=clamp(p.x+m,-P.half+.35,P.half-.35);I.px0+=m}if(ev.sn>2)ev.sn=0}
   if(ev.ro){const a=ev.ro;ev.ro+=dt;if(a<1&&ev.ro>=1){say('ごろん','',.9);tone(120,300,1.2,'sine',.25)}
     if(ev.ro>1&&ev.ro<2.8){const m=ev.rd*sin(2*PI*smooth((ev.ro-1)/1.8))*5*dt;p.x=clamp(p.x+m,-P.half+.35,P.half-.35);I.px0+=m}if(ev.ro>=2.8)ev.ro=0}
+  if(ev.at&&p.s>ev.at&&!ev.ro&&!ev.sn){ev.at=0;ev.et=.001;say('あれ…？','日が沈んでいく',1.5);tone(880,110,1.9,'triangle',.2);tone(660,82,1.9,'sine',.16)}
+  if(ev.et){const a=ev.et;ev.et+=dt;if(a<1.7&&ev.et>=1.7){say(ev.red?'赤い月':'月にばかされた',ev.red?'あたりが薄暗い':'道がうねって見える',1.6);(ev.red?[57,60,63]:[76,79,83,88]).forEach((k,i)=>tone(440*2**((k-69)/12),440*2**((k-69)/12)*(ev.red?.94:1.03),1.3,'sine',.15,i*.16))}
+    if(ev.et<8.5&&(p.s>course.bed1-150||['dusk','park'].some(z=>p.s>course[z][0]-20&&p.s<course[z][1])))ev.et=max(ev.et,8.5);
+    if(a<8.5&&ev.et>=8.5)[60,64,67,72].forEach((k,i)=>tone(440*2**((k-69)/12),440*2**((k-69)/12),.5,'triangle',.14,i*.09));if(ev.et>10)ev.et=0}
+  ev.eve=ev.et?smooth(ev.et/2)*(1-smooth((ev.et-8.5)/1.4)):0;
   p.pud=max(0,(p.pud||0)-dt);
   if(ev.swayOn&&!(ev.told&1)&&inDusk(p.s-12)){ev.told|=1;say('月にばかされた','道がうねって見える',1.5);tone(500,250,1.4,'sine',.14);tone(505,262,1.4,'sine',.14)}
   if(ev.ntOn&&!(ev.told&2)&&p.s>course.bed1+4){ev.told|=2;say('まっくら…','豆電球が切れた',1.4);tone(1400,90,.12,'square',.1)}
@@ -955,8 +966,8 @@ function step(dt){ // 物理。1/120秒きざみ
     if(o.type=='syrup'){if(!p.air&&d<0&&-d<o.len&&abs(p.x-o.x)<o.w/2){p.v+=(7-p.v)*3.4*dt;p.stick=.15}continue}
     if(o.type=='jelly'){o.cool-=dt;if(o.cool<=0&&abs(d)<1.35&&abs(p.x-o.x)<1.5&&p.y<1.5){o.cool=.8;o.sq=1;p.y=max(p.y,.9);bounce(o.drum?15.5:13);p.v=max(p.v,o.drum?23:20);tone(160,900,.4,'triangle',.3);burst(sheep.root.position,8,4)}continue}
     if(o.guest&&!o.ha&&d<46&&d>0){o.ha=1;say('まいごの'+o.guest,'',1)}
-    if(o.type=='sneeze'){if(d<0&&!o.ha){o.ha=1;ev.sn=.001;ev.dir=o.x;say('は…は…','',.95);tone(300,520,.4,'sine',.2);tone(340,640,.45,'sine',.2,.45)}continue}
-    if(o.type=='roll'){if(d<0&&!o.ha){o.ha=1;ev.ro=.001;ev.rd=o.x;say('う〜ん…','',.95);tone(190,130,.8,'triangle',.25)}continue}
+    if(o.type=='sneeze'){if(d<0&&!o.ha&&!ev.et){o.ha=1;ev.sn=.001;ev.dir=o.x;say('は…は…','',.95);tone(300,520,.4,'sine',.2);tone(340,640,.45,'sine',.2,.45)}continue}
+    if(o.type=='roll'){if(d<0&&!o.ha&&!ev.et){o.ha=1;ev.ro=.001;ev.rd=o.x;say('う〜ん…','',.95);tone(190,130,.8,'triangle',.25)}continue}
     if(o.type=='pudding'){o.sq=max(0,o.sq-dt);if(!o.go&&!o.smash&&abs(d)<1.3&&abs(p.x-o.x)<1.5&&p.y<1){if(p.boost>0){o.smash=.01;continue}o.go=1;o.sq=1.6;p.v=6;p.vy=0;p.y=0;p.air=p.dive=false;p.stick=.9;p.pud=1.6;tone(220,70,.45,'sine',.4);tone(500,120,.2,'triangle',.15);burst(sheep.root.position,6,3)}if(o.go&&abs(d)<1.6&&abs(p.x-o.x)<1.6&&!p.air)p.v=min(p.v,7);continue}
     if(o.type=='lolli'){if(!o.go&&d<p.v*o.lead&&d>0){o.go=1;tone(500,180,.5,'triangle',.16)}if(o.go&&!o.tt)o.tt=.001;if(o.tt){const a=o.tt;o.tt+=dt;if(a<.5&&o.tt>=.5){tone(140,60,.2,'square',.16);shake=max(shake,calm?0:.35)}}
       if(o.smash||!o.tt||abs(d)>.85)continue;const a=tilt(o.tt),u=abs(p.x-o.x*4.2),y=u/Math.tan(max(a,.01)),hit=hypot(u-sin(a)*LC,p.y+.7-cos(a)*LC)<LR+.42||u<sin(a)*(LC-LR)&&p.y<y+.3&&p.y+1.3>y;
@@ -1043,6 +1054,7 @@ const MOOD={ // hz=地平線 tp=天頂 am=染める強さ st=星 fog=もや key/
   dusk:{hz:C3('#ffd0c0'),tp:C3('#4a4fae'),am:.1,st:.9,fog:C3('#d6bcdc'),key:C3('#ffe6d0'),ki:2.1,hi:1,sun:0,cl:C3('#cfaad6')},
   zoo:{hz:C3('#ffb050'),tp:C3('#b2407c'),am:.82,st:.25,fog:C3('#f7b184'),key:C3('#ffc27a'),ki:2.5,hi:.95,sun:0,cl:C3('#f39a72')},
   park:{hz:C3('#8f55cf'),tp:C3('#0c0a38'),am:.93,st:1.1,fog:C3('#54418f'),key:C3('#d3b6ff'),ki:1.75,hi:.85,sun:.6,cl:C3('#6a55b0')},
+  eve:{hz:C3('#6a5fc4'),tp:C3('#0b0c34'),am:.93,st:1.3,fog:C3('#4a4597'),key:C3('#c3ccff'),ki:1.1,hi:.56,sun:1,cl:C3('#5c57a8')},
   calm:{hz:C3('#6f8fe0'),tp:C3('#0a1040'),am:.92,st:1.3,fog:C3('#5c70bd'),key:C3('#cfdcff'),ki:1.6,hi:.9,sun:1,cl:C3('#7f92d8')}
 },NOW={...MOOD.base};for(const k in NOW)if(NOW[k].isColor)NOW[k]=NOW[k].clone();
 const FROM={},DEEPC=C3('#3a1d63'),PITCH=C3('#04020c');
@@ -1050,15 +1062,16 @@ function mood(dt){
   const s=p.s,T0={};for(const k in MOOD.base)T0[k]=MOOD.base[k].isColor?(FROM[k]??=C3('#fff')).copy(MOOD.base[k]):MOOD.base[k];
   const mixIn=(w,f)=>{if(f<=0)return;for(const k in w)T0[k]=w[k].isColor?T0[k].lerp(w[k],f):lerp(T0[k],w[k],f)};
   for(const z of ['candy','dusk','zoo','park']){const [a,b]=course[z];mixIn(MOOD[z],smooth((s-a+12)/40)*(1-smooth((s-b+12)/40)))}
+  mixIn(MOOD.eve,ev.eve);
   if(s>=course.ab[1]-1)mixIn(MOOD.calm,1);
   for(const k in NOW)if(NOW[k].isColor)NOW[k].copy(T0[k]);else NOW[k]=T0[k];
   const gl=1-.35*loom*smooth((p.s-course.bed1)/110);sunk=max(NOW.sun,loom*.999);
   scene.fog.color.copy(NOW.fog);scene.fog.near=45;scene.fog.far=phone?130:170;key.color.copy(NOW.key);key.intensity=NOW.ki*gl;HEMI.intensity=NOW.hi*gl;
   if(deep){scene.fog.color.copy(DEEPC);scene.fog.near=30;scene.fog.far=125;key.color.set('#ffd9b8');key.intensity=1.25;HEMI.intensity=.42}
   const u=sky.material.uniforms;u.hz.value.copy(NOW.hz);u.tp.value.copy(NOW.tp);u.am.value=NOW.am;u.st.value=NOW.st;u.t.value=t;u.dim.value=gl;u.pan.value=mid(s)*.004;CLD.value.copy(NOW.cl);
-  const live=mode=='run'||mode=='dead',nt=ev.nt=live&&ev.ntOn&&!deep&&s<course.ab[0]+4?smooth((s-course.bed1)/16):0; // 深淵の手前で、たまに明かりが消える
+  const live=mode=='run'||mode=='dead',nt=ev.nt=live&&ev.ntOn&&!deep&&s<course.ab[0]+4?max(smooth((s-course.bed1)/16),0):live&&!deep&&ev.red?.86*ev.eve:0; // 深淵の手前で、たまに明かりが消える
   if(nt){const f=scene.fog;f.color.lerp(PITCH,nt);f.near=lerp(f.near,11,nt);f.far=lerp(f.far,37,nt);key.intensity*=1-.5*nt;HEMI.intensity*=1-.65*nt;u.dim.value*=1-.94*nt;CLD.value.lerp(PITCH,nt*.96)}
-  ev.sway=lerp(ev.sway,live&&ev.swayOn&&!deep&&inDusk(s-12)?calm?.25:1:0,1-exp(-1.6*dt));BEND.x=ev.sway>.004?ev.sway:0;BEND.y=t*1.7;
+  ev.sway=lerp(ev.sway,live&&!deep&&(ev.swayOn&&inDusk(s-12)||ev.eve>.6&&!ev.red)?calm?.25:1:0,1-exp(-1.6*dt));BEND.x=ev.sway>.004?ev.sway:0;BEND.y=t*1.7;
 }
 /* ---------- 深淵の見た目 ---------- */
 let tube=null;
@@ -1217,7 +1230,9 @@ const g=hill(p.s),px=mid(p.s)+p.x,sh=sheep,k=(a)=>1-exp(-a*dt),port=innerWidth<i
   mood(dt);abyssDraw(dt,px,g);bed.visible=!deep&&bedPos.s-p.s<175;
   // 空・太陽：近づくほど大きく、ずっとこっちを見ている
   sky.position.copy(cam.position);const pr=clamp(p.s/course.bed2,0,1);
-  const gz=smooth(pr)*.55+1;sun.position.set(cam.position.x,cam.position.y+(port?84:46)*gz-smooth(sunk)*330,cam.position.z-400);sun.scale.setScalar(gz*(port?.92:.8));sun.children[0].material.opacity=.8+.15*sin(t*1.3);
+  const gz=smooth(pr)*.55+1;sun.position.set(cam.position.x,cam.position.y+(port?84:46)*gz-smooth(sunk)*330,cam.position.z-400);sun.scale.setScalar(gz*(port?.92:.8));
+  {const e=ev.eve,on=e>.001&&!deep,spin=ev.et<4?smooth(ev.et/2):1-smooth((ev.et-8.5)/1.4);sun.rotation.z=on?spin*PI*(calm?.5:6):0;sun.position.x-=smooth(e*1.2)*150;
+   bigMoon.visible=on;if(on){const u=smooth((e-.35)/.65),K=port?.86:.76;bigMoon.position.set(cam.position.x+(1-u)*250,cam.position.y+(port?92:58)-(1-u)*(1-u)*300,cam.position.z-392);bigMoon.scale.setScalar(K);bigMoon.rotation.set(.05*sin(t*.7),clamp((px-cam.position.x)*.1+.1*sin(t*.5),-.4,.4),.08*sin(t*.6)-(1-u)*1.2);bigMoonM.color.set(ev.red?'#ff6a5c':'#fff3cf');bigMoonM.emissive.set(ev.red?'#d23a34':'#ffe9b0');moonHalo.material.color.set(ev.red?'#ff5a48':'#ffe7a8')}}sun.children[0].material.opacity=.8+.15*sin(t*1.3);
   sunBall.rotation.y=lerp(sunBall.rotation.y,clamp((px-cam.position.x)*.14+p.vx*.03+sin(t*.5)*.12,-.5,.5),k(7));sunBall.rotation.x=lerp(sunBall.rotation.x,mode=='dead'?.3:.16-min(.3,p.y*.05),k(7));sunBall.rotation.z=sin(t*.35)*.06;
   const bl=running&&inDusk(p.s)?max(smooth((sky2.t-FLIP+.45)/.3),sky2.n?1-smooth(sky2.t/.25):0):t%4.7<.16?1:0;const sn=ev.sn;sunBall.material=sunSkin[(sn?sn>.25&&sn<1.35:bl>.45)?1:0];sunBall.scale.setScalar(sn?sn<1?1+.16*smooth(sn):1+.16*exp(-(sn-1)*7)-.1*sin(min(1,(sn-1)*2)*PI):1);if(sn>0&&sn<1)sunBall.rotation.x-=.35*smooth(sn);if(sn>1&&sn<1.5&&running){V.copy(sh.root.position);V.x-=ev.dir*4;V.z-=3;for(let i=0;i<2;i++){burst(V,1,2);puffs[(pi-1+puffs.length)%puffs.length].v.x=ev.dir*22}}
   if(world.wheel)world.wheel.rotation.z=t*.18;
